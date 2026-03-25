@@ -185,6 +185,13 @@ esac
 
 g git init
 
+GITHUB_PROTOCOL="${GITHUB_SERVER_URL%%://*}"
+GITHUB_HOSTNAME="${GITHUB_SERVER_URL#*://}"
+GIT_USERNAME="dummy"
+
+g git config --global credential.helper store
+echo "${GITHUB_PROTOCOL}://${GIT_USERNAME}:${INPUT_TOKEN}@${GITHUB_HOSTNAME}" >> ~/.git-credentials
+
 g git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
 
 g git config --local gc.auto 0
@@ -199,8 +206,7 @@ else
   g retry git checkout --force "${GITHUB_REF}"
 fi
 
-case "${host_os}" in
-  # error: could not lock config file C:/tools/cygwin/home/runneradmin/.gitconfig: No such file or directory
-  windows) g git config --global --add safe.directory "${wd}" || true ;;
-  *) g git config --global --add safe.directory "${wd}" ;;
-esac
+if [[ "${INPUT_PERSIST_CREDENTIALS}" != "true" ]]; then
+  g rm ~/.git-credentials
+  g git config --global --unset credential.helper
+fi
